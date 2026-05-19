@@ -459,7 +459,7 @@
     let idx = 0;
     while (idx < lines.length && lines[idx] === '') idx++;
     if (idx >= lines.length) return '';
-    html += '<strong>' + escapeHtml(lines[idx]) + '</strong>';
+    html += '<strong>' + inlineFormat(lines[idx]) + '</strong>';
     idx++;
 
     let inList = false;
@@ -472,16 +472,25 @@
       if (m) {
         const item = m[1].trim();
         if (!inList) { html += '<ul style="margin-top:10px;padding-left:20px;">'; inList = true; }
-        html += '<li>' + escapeHtml(item) + '</li>';
+        html += '<li>' + inlineFormat(item) + '</li>';
       } else {
         if (inList) { html += '</ul>'; inList = false; }
         // Remove stray leading/trailing asterisks from non-bullet lines (e.g., *skill* or ** item)
         const cleaned = ln.replace(/^\*+\s*/, '').replace(/\s*\*+$/,'');
-        html += '<p style="margin:10px 0">' + escapeHtml(cleaned) + '</p>';
+        html += '<p style="margin:10px 0">' + inlineFormat(cleaned) + '</p>';
       }
     }
     if (inList) html += '</ul>';
     return html;
+  }
+
+  // Convert simple inline markdown-like markup to HTML safely (bold ** and italic *)
+  function inlineFormat(s) {
+    const esc = escapeHtml(s);
+    // Bold: **text**
+    const bolded = esc.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // Italic: *text* (avoid interfering with bold patterns)
+    return bolded.replace(/\*(.+?)\*/g, '<em>$1</em>');
   }
 
   function copyOutput() {
