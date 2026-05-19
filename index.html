@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CoverCraft — AI Cover Letter Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1814;
+    --ink-soft: #4a4740;
+    --ink-muted: #8a8780;
+    --cream: #f7f4ee;
+    --cream-dark: #ede9e0;
+    --accent: #c8572a;
+    --accent-light: #f0e4dc;
+    --border: #d8d4cb;
+    --white: #ffffff;
+    --success: #2a6b3c;
+    --success-bg: #eaf3ed;
+    --radius: 10px;
+    --shadow: 0 2px 16px rgba(26,24,20,0.07);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  header {
+    background: var(--ink);
+    color: var(--cream);
+    padding: 28px 48px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    color: var(--white);
+    letter-spacing: -0.5px;
+  }
+
+  .logo em { font-style: italic; color: #e8946a; }
+
+  .tagline {
+    font-size: 13px;
+    color: #8a8070;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+  }
+
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 700px) {
+    main { grid-template-columns: 1fr; }
+    header { padding: 20px 24px; }
+  }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    color: var(--ink);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title .num {
+    width: 22px; height: 22px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .card-sub { font-size: 13px; color: var(--ink-muted); margin-bottom: 20px; }
+
+  label {
+    display: block;
+    font-size: 12px; font-weight: 500;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-soft); margin-bottom: 8px;
+  }
+
+  textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--ink);
+    background: var(--cream);
+    resize: vertical; transition: border-color 0.2s; line-height: 1.6;
+  }
+
+  textarea:focus { outline: none; border-color: var(--accent); background: var(--white); }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px; padding: 32px 20px;
+    text-align: center; cursor: pointer;
+    transition: all 0.2s; background: var(--cream); position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent); background: var(--accent-light);
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0;
+    cursor: pointer; width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  .drop-icon { font-size: 32px; margin-bottom: 10px; display: block; }
+  .drop-label { font-size: 14px; color: var(--ink-soft); font-weight: 500; }
+  .drop-hint { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+
+  .file-name {
+    display: none; margin-top: 12px;
+    position: relative; z-index: 2;
+    font-size: 13px; color: var(--success); font-weight: 500;
+    background: var(--success-bg); padding: 6px 12px; border-radius: 4px;
+  }
+
+  .or-divider {
+    display: flex; align-items: center; gap: 10px;
+    margin: 18px 0; color: var(--ink-muted);
+    font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+
+  .or-divider::before, .or-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .model-row { display: flex; gap: 10px; margin-bottom: 8px; }
+
+  .model-btn {
+    flex: 1; padding: 9px 12px;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--cream); font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500; color: var(--ink-soft);
+    cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+
+  .model-btn.active {
+    border-color: var(--accent); background: var(--accent-light); color: var(--accent);
+  }
+
+  .model-note { font-size: 11px; color: var(--ink-muted); }
+
+  .full-span { grid-column: 1 / -1; }
+  .submit-wrap { text-align: center; }
+
+  .btn-generate {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: var(--cream);
+    border: none; border-radius: 8px; padding: 14px 40px;
+    font-family: 'DM Serif Display', serif; font-size: 18px;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.01em;
+  }
+
+  .btn-generate:hover:not(:disabled) { background: var(--accent); transform: translateY(-1px); }
+  .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-generate .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
+    border-radius: 50%; animation: spin 0.7s linear infinite; display: none;
+  }
+
+  .btn-generate.loading .spinner { display: block; }
+  .btn-generate.loading .btn-text { opacity: 0.7; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    display: none; background: #fdf0ee;
+    border: 1px solid #f5c5b8; border-radius: 6px;
+    padding: 12px 16px; font-size: 13px; color: #9a3b1f;
+    margin-top: 16px; text-align: center;
+  }
+
+  .output-card { grid-column: 1 / -1; display: none; animation: fadeUp 0.4s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .output-header {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 20px;
+  }
+
+  .output-title { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--ink); }
+
+  .btn-copy {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--cream); padding: 7px 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
+    color: var(--ink-soft); cursor: pointer; transition: all 0.15s;
+  }
+
+  .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-copy.copied { border-color: var(--success); color: var(--success); background: var(--success-bg); }
+
+  .output-body {
+    font-size: 14.5px; line-height: 1.8; color: var(--ink);
+    white-space: pre-wrap; border-top: 1px solid var(--cream-dark); padding-top: 20px;
+  }
+
+  .output-body .gap-section {
+    margin-top: 24px; padding: 16px 20px;
+    background: var(--accent-light); border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0; font-size: 13.5px; line-height: 1.75;
+  }
+
+  .footer-note {
+    grid-column: 1 / -1; text-align: center;
+    font-size: 12px; color: var(--ink-muted); padding-top: 8px;
+  }
+
+  .footer-note a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Cover<em>Craft</em></div>
+  <div class="tagline">AI-powered · Groq + Llama · Free tier</div>
+</header>
+
+<main>
+
+  <!-- CARD 1: RESUME -->
+  <div class="card">
+    <div class="card-title"><span class="num">1</span> Your Resume</div>
+    <p class="card-sub">Upload a PDF or paste plain text below.</p>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="pdfInput" accept=".pdf"/>
+      <span class="drop-icon">📄</span>
+      <div class="drop-label">Drop PDF here or click to browse</div>
+      <div class="drop-hint">Accepts .pdf files only</div>
+      <div class="file-name" id="fileName" style="display:none;">
+        <span id="fileNameText"></span>
+        <button id="removePdfBtn" type="button" class="remove-pdf" style="margin-left:12px;display:none;">Remove PDF</button>
+      </div>
+    </div>
+
+    <div class="or-divider">or paste as text</div>
+
+    <label for="resumeText">Resume text</label>
+    <textarea id="resumeText" rows="10" placeholder="Paste your resume here…"></textarea>
+  </div>
+
+  <!-- CARD 2: JOB DESC + MODEL -->
+  <div class="card">
+    <div class="card-title"><span class="num">2</span> Job Description</div>
+    <p class="card-sub">Paste the full job posting text.</p>
+
+    <label for="jobDesc">Job description</label>
+    <textarea id="jobDesc" rows="10" placeholder="Paste the job description here…"></textarea>
+
+    <div style="margin-top: 18px;">
+      <label>Model</label>
+      <div class="model-note" style="margin-top:8px">Using Llama 3.1 8B (default)</div>
+    </div>
+  </div>
+
+  <!-- GENERATE BUTTON -->
+  <div class="full-span submit-wrap">
+    <button class="btn-generate" id="generateBtn" onclick="generate()">
+      <div class="spinner"></div>
+      <span class="btn-text">Generate Cover Letter</span>
+    </button>
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="card output-card" id="outputCard">
+    <div class="output-header">
+      <div class="output-title">Your Cover Letter</div>
+      <button class="btn-copy" id="copyBtn" onclick="copyOutput()">Copy text</button>
+    </div>
+    <div class="output-body" id="outputBody"></div>
+  </div>
+
+  <div class="footer-note">
+    Powered by <a href="https://console.groq.com" target="_blank">GroqCloud</a> ·
+    Backend runs locally on <code>localhost:5000</code>
+  </div>
+
+</main>
+
+<script>
+  let selectedPDF = null;
+
+  // Add small remove-PDF button styles
+  (function(){
+    const s = document.createElement('style');
+    s.innerHTML = '\n      .remove-pdf{\n        border:1px solid var(--border);\n        background:transparent;\n        color:var(--ink-soft);\n        padding:6px 8px;\n        border-radius:6px;\n        cursor:pointer;\n        font-size:12px;\n      }\n      .remove-pdf:hover{ border-color: var(--accent); color: var(--accent); background: var(--accent-light); }\n    ';
+    document.head.appendChild(s);
+  })();
+
+
+  const dropZone = document.getElementById('dropZone');
+  const pdfInput = document.getElementById('pdfInput');
+  const fileName = document.getElementById('fileName');
+
+  pdfInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) setPDF(file);
+  });
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') setPDF(file);
+  });
+
+  function setPDF(file) {
+    selectedPDF = file;
+    document.getElementById('fileNameText').textContent = '✓ ' + file.name;
+    fileName.style.display = 'block';
+    const rb = document.getElementById('removePdfBtn');
+    rb.style.display = 'inline-block';
+    // ensure remove button click doesn't fall through to the invisible file input
+    rb.onclick = function(e){ e.stopPropagation(); e.preventDefault(); removePDF(); };
+    document.getElementById('resumeText').value = '';
+    document.getElementById('resumeText').placeholder = 'PDF uploaded — text field disabled.';
+    document.getElementById('resumeText').disabled = true;
+  }
+
+  document.getElementById('resumeText').addEventListener('focus', () => {
+    if (selectedPDF) {
+      selectedPDF = null;
+      pdfInput.value = '';
+      fileName.style.display = 'none';
+      document.getElementById('removePdfBtn').style.display = 'none';
+      document.getElementById('resumeText').disabled = false;
+      document.getElementById('resumeText').placeholder = 'Paste your resume here…';
+    }
+  });
+
+  function removePDF() {
+    selectedPDF = null;
+    pdfInput.value = '';
+    document.getElementById('fileName').style.display = 'none';
+    document.getElementById('removePdfBtn').style.display = 'none';
+    document.getElementById('resumeText').disabled = false;
+    document.getElementById('resumeText').placeholder = 'Paste your resume here…';
+  }
+
+  async function generate() {
+    const jobDesc = document.getElementById('jobDesc').value.trim();
+    const resumeText = document.getElementById('resumeText').value.trim();
+    const errorBox = document.getElementById('errorBox');
+    const btn = document.getElementById('generateBtn');
+
+    errorBox.style.display = 'none';
+
+    if (!jobDesc) { showError('Please paste a job description.'); return; }
+    if (!selectedPDF && !resumeText) { showError('Please upload a PDF or paste your resume text.'); return; }
+
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.querySelector('.btn-text').textContent = 'Generating…';
+
+    const formData = new FormData();
+    formData.append('job_desc', jobDesc);
+    if (selectedPDF) {
+      formData.append('resume_pdf', selectedPDF);
+    } else {
+      formData.append('resume_text', resumeText);
+    }
+
+    try {
+      const res = await fetch('http://localhost:5000/generate', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        showError(data.error || 'Server error. Is Flask running?');
+      } else {
+        renderOutput(data.result);
+      }
+    } catch (err) {
+      showError('Cannot reach the Flask server. Run: python app.py');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.querySelector('.btn-text').textContent = 'Generate Cover Letter';
+    }
+  }
+
+  function renderOutput(text) {
+    const card = document.getElementById('outputCard');
+    const body = document.getElementById('outputBody');
+
+    const gapIndex = text.indexOf('Skills Gap Analysis');
+    if (gapIndex !== -1) {
+      const before = text.slice(0, gapIndex);
+      const after  = text.slice(gapIndex);
+      body.innerHTML = escapeHtml(before) + '<div class="gap-section">' + formatGapHtml(after) + '</div>';
+    } else {
+      body.textContent = text;
+    }
+
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('copyBtn').textContent = 'Copy text';
+    document.getElementById('copyBtn').classList.remove('copied');
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function formatGapHtml(afterText) {
+    const lines = afterText.split(/\r?\n/).map(l=>l.trim());
+    if (lines.length === 0) return escapeHtml(afterText);
+    let html = '';
+    // Header (first non-empty line)
+    let idx = 0;
+    while (idx < lines.length && lines[idx] === '') idx++;
+    if (idx >= lines.length) return '';
+    html += '<strong>' + escapeHtml(lines[idx]) + '</strong>';
+    idx++;
+
+    let inList = false;
+    for (; idx < lines.length; idx++) {
+      const ln = lines[idx];
+      if (!ln) { if (inList) { html += '</ul>'; inList = false; } continue; }
+
+      // Match common bullet markers: *, -, •, numbered (1. or 1)), or multiple leading * characters
+      const m = ln.match(/^(?:[\*\-\u2022]+|\d+[\.\)])\s*(.*)$/);
+      if (m) {
+        const item = m[1].trim();
+        if (!inList) { html += '<ul style="margin-top:10px;padding-left:20px;">'; inList = true; }
+        html += '<li>' + escapeHtml(item) + '</li>';
+      } else {
+        if (inList) { html += '</ul>'; inList = false; }
+        // Remove stray leading/trailing asterisks from non-bullet lines (e.g., *skill* or ** item)
+        const cleaned = ln.replace(/^\*+\s*/, '').replace(/\s*\*+$/,'');
+        html += '<p style="margin:10px 0">' + escapeHtml(cleaned) + '</p>';
+      }
+    }
+    if (inList) html += '</ul>';
+    return html;
+  }
+
+  function copyOutput() {
+    const text = document.getElementById('outputBody').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✓ Copied';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy text'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+</script>
+</body>
+</html>
